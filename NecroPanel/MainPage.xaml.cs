@@ -2,6 +2,7 @@
 using NecroPanel.ApplicationN.Models;
 using NecroPanel.Pages;
 using System.Collections.ObjectModel;
+using System.Globalization;
 
 namespace NecroPanel;
 
@@ -12,6 +13,7 @@ public partial class MainPage : ContentPage
 
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
+    private Task? _monitorTask;
 
     public ObservableCollection<Servico> Servicos { get; set; }
 
@@ -26,7 +28,7 @@ public partial class MainPage : ContentPage
         _wakeOnLanService = wakeOnLanService;
 
         Servicos = new ObservableCollection<Servico>
-        { 
+        {
             new()
             {
                 Nome = "Arquivos",
@@ -43,21 +45,39 @@ public partial class MainPage : ContentPage
                 IsService = false,
                 Status = StatusServico.NotUsed,
                 Callback = DockerManager
+            },
+
+            new()
+            {
+                Nome = "VirtualJames",
+                Icone = "virtual_james.png",
+                IsService = false,
+                Status = StatusServico.NotUsed,
+                Callback = StartVirtualJames
+            },
+
+            new()
+            {
+                Nome = "Sunshine",
+                Icone = "sunshine.png",
+                IsService = false,
+                Status = StatusServico.NotUsed,
+                Callback = StartSunshine
             }
         };
 
         BindingContext = this;
     }
 
-    protected override async void OnAppearing()
+    protected override void OnAppearing()
     {
         base.OnAppearing();
 
-        await Task.Delay(1000);
+        if (_monitorTask is { IsCompleted: false })
+            return;
 
         _cts = new CancellationTokenSource();
-
-        _ = IniciarMonitoramento(_cts.Token);
+        _monitorTask = IniciarMonitoramento(_cts.Token);
     }
 
     protected override void OnDisappearing()
@@ -66,28 +86,36 @@ public partial class MainPage : ContentPage
 
         _cts?.Cancel();
         _cts?.Dispose();
+        _cts = null;
 
         _timer?.Dispose();
+        _timer = null;
+        _monitorTask = null;
     }
 
     private async Task IniciarMonitoramento(
         CancellationToken token)
     {
-        await CheckAlive();
-
-        _timer = new PeriodicTimer(
-            TimeSpan.FromSeconds(20));
-
         try
         {
-            while (await _timer.WaitForNextTickAsync(token))
+            await CheckAlive();
+            if (token.IsCancellationRequested)
+                return;
+
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(20));
+            _timer = timer;
+            while (await timer.WaitForNextTickAsync(token))
             {
                 await CheckAlive();
             }
         }
-        catch
+        catch (OperationCanceledException)
         {
-            // silent ignore
+        }
+        finally
+        {
+            if (_timer is not null && token == _cts?.Token)
+                _timer = null;
         }
     }
 
@@ -109,12 +137,15 @@ public partial class MainPage : ContentPage
                 semaforoServidor.Background = Colors.Red;
                 lblStatusServidor.Text = "OFFLINE";
                 btnPowerServidor.Source = "poweron.png";
-                lblCPU.Text = "0%";
-                await pbCPU.ProgressTo(0, 250, Easing.CubicOut);
-                lblRAM.Text = "0%";
-                await pbRAM.ProgressTo(0, 250, Easing.CubicOut);
-                lblTEMP.Text = "0ºC";
-                await pbTEMP.ProgressTo(0, 250, Easing.CubicOut);
+                DefinirTexto(lblCPU, "0%");
+                DefinirProgresso(pbCPU, 0);
+                DefinirTexto(lblRAM, "0%");
+                DefinirProgresso(pbRAM, 0);
+                DefinirTexto(lblTEMP, "0°C");
+                DefinirProgresso(pbTEMP, 0);
+                ResetGpuMetrics();
+                DefinirTexto(lblCpuSummary, "CPU: indisponível");
+                AtualizarLinhasDiscos(new Dictionary<string, string>());
             }
 
             if (!servidorOnline)
@@ -141,9 +172,18 @@ public partial class MainPage : ContentPage
             await _sshService.EnviarMensagemSSH(
                 "echo CPU=$(top -bn1 | grep 'Cpu(s)' | awk '{print 100 - $8}');" +
                 "echo RAM=$(free | awk '/Mem:/ {printf \"%.0f\", $3/$2 * 100}');" +
-                "echo TEMP=$(cat /sys/class/thermal/thermal_zone0/temp)");
+                "echo TEMP=$(cat /sys/class/thermal/thermal_zone0/temp);" +
+                "printf 'CPUINFO=%s|%s\\n' \"$(awk -F: '/model name/ {sub(/^[ \\t]+/,\"\",$2); print $2; exit}' /proc/cpuinfo)\" \"$(awk -F: '/cpu MHz/ {printf \"%.0f\",$2; exit}' /proc/cpuinfo)\";" +
+                "if command -v nvidia-smi >/dev/null 2>&1; then " +
+                "nvidia-smi --query-gpu=name,clocks.gr,utilization.gpu,memory.used,memory.total,temperature.gpu --format=csv,noheader,nounits | head -n1 | sed 's/, */|/g' | sed 's/^/GPU=/'; " +
+                "else echo GPU=NA; fi; " +
+                "for spec in 'HD SO:/' 'HD1:/mnt/hd1' 'HD2:/mnt/hd2' 'HD3:/mnt/hd3'; do " +
+                "label=${spec%%:*}; path=${spec#*:}; " +
+                "if awk -v path=\"$path\" '$2 == path {found=1} END {exit !found}' /proc/mounts; then df -P \"$path\" 2>/dev/null | awk -v label=\"$label\" 'NR==2 {print \"DISK=\" label \"|\" $5}'; fi; " +
+                "done");
 
         var linhas = stats.Split('\n');
+        var discos = new Dictionary<string, string>();
 
         foreach (var linha in linhas)
         {
@@ -152,16 +192,12 @@ public partial class MainPage : ContentPage
                 string raw =
                     linha.Replace("CPU=", "").Trim();
 
-                if (double.TryParse(raw, out double cpu))
+                if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double cpu))
                 {
                     cpu = Math.Clamp(cpu, 0, 100);
 
-                    lblCPU.Text = $"{cpu:0}%";
-
-                    await pbCPU.ProgressTo(
-                        cpu / 100,
-                        250,
-                        Easing.CubicOut);
+                    DefinirTexto(lblCPU, $"{cpu:0}%");
+                    DefinirProgresso(pbCPU, cpu / 100);
                 }
             }
 
@@ -170,16 +206,12 @@ public partial class MainPage : ContentPage
                 string raw =
                     linha.Replace("RAM=", "").Trim();
 
-                if (double.TryParse(raw, out double ram))
+                if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double ram))
                 {
                     ram = Math.Clamp(ram, 0, 100);
 
-                    lblRAM.Text = $"{ram:0}%";
-
-                    await pbRAM.ProgressTo(
-                        ram / 100,
-                        250,
-                        Easing.CubicOut);
+                    DefinirTexto(lblRAM, $"{ram:0}%");
+                    DefinirProgresso(pbRAM, ram / 100);
                 }
             }
 
@@ -192,18 +224,104 @@ public partial class MainPage : ContentPage
                 {
                     temp /= 1000;
 
-                    lblTEMP.Text = $"{temp:0}°C";
+                    DefinirTexto(lblTEMP, $"{temp:0}°C");
 
                     double normalized =
                         Math.Clamp(temp / 100, 0, 1);
 
-                    await pbTEMP.ProgressTo(
-                        normalized,
-                        250,
-                        Easing.CubicOut);
+                    DefinirProgresso(pbTEMP, normalized);
                 }
             }
+
+            if (linha.StartsWith("GPU="))
+            {
+                AtualizarMetricasGpu(linha[4..].Trim());
+            }
+
+            if (linha.StartsWith("CPUINFO="))
+            {
+                string[] info = linha[8..].Split('|', 2);
+                if (info.Length == 2 && !string.IsNullOrWhiteSpace(info[0]))
+                {
+                    string frequencia = string.IsNullOrWhiteSpace(info[1]) ? "" : $" · {info[1]} MHz";
+                    DefinirTexto(lblCpuSummary, $"{info[0]}{frequencia}");
+                }
+            }
+
+            if (linha.StartsWith("DISK="))
+            {
+                string[] info = linha[5..].Trim().Split('|', 2);
+                if (info.Length == 2 && info[1].EndsWith('%'))
+                    discos[info[0]] = info[1];
+            }
         }
+
+        AtualizarLinhasDiscos(discos);
+    }
+
+    private void AtualizarMetricasGpu(string raw)
+    {
+        string[] valores = raw.Split('|');
+        if (valores.Length != 6 ||
+            !double.TryParse(valores[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double clock) ||
+            !double.TryParse(valores[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double uso) ||
+            !double.TryParse(valores[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double memoriaUsada) ||
+            !double.TryParse(valores[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double memoriaTotal) ||
+            !double.TryParse(valores[5], NumberStyles.Float, CultureInfo.InvariantCulture, out double temperatura) ||
+            memoriaTotal <= 0)
+        {
+            ResetGpuMetrics();
+            return;
+        }
+
+        uso = Math.Clamp(uso, 0, 100);
+        double memoriaPercentual = Math.Clamp(memoriaUsada / memoriaTotal * 100, 0, 100);
+        temperatura = Math.Max(0, temperatura);
+
+        DefinirTexto(lblGPUUsage, $"{uso:0}%");
+        DefinirTexto(lblGPUMemory, $"{memoriaUsada / memoriaTotal * 100:0}%");
+        DefinirTexto(lblGPUTemperature, $"{temperatura:0}°C");
+        DefinirTexto(lblGpuSummary, $"{valores[0].Trim()} · {clock:0} MHz");
+        DefinirProgresso(pbGPUUsage, uso / 100);
+        DefinirProgresso(pbGPUMemory, memoriaPercentual / 100);
+        DefinirProgresso(pbGPUTemperature, Math.Clamp(temperatura / 100, 0, 1));
+    }
+
+    private void ResetGpuMetrics()
+    {
+        DefinirTexto(lblGPUUsage, "N/D");
+        DefinirTexto(lblGPUMemory, "N/D");
+        DefinirTexto(lblGPUTemperature, "N/D");
+        DefinirTexto(lblGpuSummary, "GPU: indisponível");
+        DefinirProgresso(pbGPUUsage, 0);
+        DefinirProgresso(pbGPUMemory, 0);
+        DefinirProgresso(pbGPUTemperature, 0);
+    }
+
+    private void AtualizarLinhasDiscos(IReadOnlyDictionary<string, string> discos)
+    {
+        DefinirLinhaDisco(lblDiskOS, "HD SO", "SO ", discos);
+        DefinirLinhaDisco(lblDisk1, "HD1", "HD1", discos);
+        DefinirLinhaDisco(lblDisk2, "HD2", "HD2", discos);
+        DefinirLinhaDisco(lblDisk3, "HD3", "HD3", discos);
+    }
+
+    private static void DefinirLinhaDisco(Label label, string chave, string nome, IReadOnlyDictionary<string, string> discos)
+    {
+        string percentual = discos.TryGetValue(chave, out string? valor) ? valor : "--";
+        DefinirTexto(label, $"{nome}: {percentual}");
+    }
+
+    private static void DefinirTexto(Label label, string valor)
+    {
+        if (label.Text != valor)
+            label.Text = valor;
+    }
+
+    private static void DefinirProgresso(ProgressBar progressBar, double valor)
+    {
+        if (Math.Abs(progressBar.Progress - valor) > 0.001)
+            progressBar.Progress = valor;
     }
 
     private void AtualizarServico(
@@ -307,5 +425,22 @@ public partial class MainPage : ContentPage
     private async Task DockerManager()
     {
         await Navigation.PushAsync(new DockerPage(_sshService));
+    }
+
+    private async Task StartVirtualJames()
+    {
+        await _sshService.EnviarMensagemSSH("cd /home/necro && ./start-windows.sh");
+        await DisplayAlertAsync("VirtualJames", "Comando iniciar VirtualJames enviado ao servidor.", "OK");
+    }
+
+    private async Task StartSunshine()
+    {
+        await _sshService.EnviarMensagemSSH("cd /home/necro && ./start-sunshine.sh");
+        await DisplayAlertAsync("Sunshine", "Comando iniciar Sunshine enviado ao servidor.", "OK");
+    }
+
+    private async void OpenSettingsClicked(object sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(SettingsPage));
     }
 }

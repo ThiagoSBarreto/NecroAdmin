@@ -4,7 +4,7 @@
     x:Class="NecroPanel.MainPage"
     BackgroundColor="#111827">
 
-    <Grid RowDefinitions="Auto, Auto, *">
+    <Grid RowDefinitions="Auto, Auto, *, Auto">
 
         <Grid
             Padding="16,8"
@@ -45,119 +45,79 @@
                 HeightRequest="42"
                 BackgroundColor="Transparent"
                 Clicked="ToggleServer"/>
+
         </Grid>
 
-        <VerticalStackLayout Grid.Row="1" Padding="20,0,20,20" Spacing="18">
-
-            <!-- Métricas -->
-            <Grid
-                ColumnDefinitions="*,*,*"
-                ColumnSpacing="12">
-
-                <!-- CPU -->
-                <Border
-                    BackgroundColor="#1E293B"
-                    Padding="12"
-                    StrokeThickness="0">
-
-                    <Border.StrokeShape>
-                        <RoundRectangle CornerRadius="16"/>
-                    </Border.StrokeShape>
-
-                    <VerticalStackLayout Spacing="6">
-
-                        <Label
-                Text="CPU"
-                FontSize="11"
-                TextColor="#94A3B8"/>
-
-                        <Label
-                x:Name="lblCPU"
-                Text="0%"
-                FontSize="18"
-                FontAttributes="Bold"
-                TextColor="White"/>
-
-                        <ProgressBar
-                x:Name="pbCPU"
-                Progress="0"
-                HeightRequest="6"/>
-
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,4,16,16" Spacing="10">
+                <Border BackgroundColor="#1E293B" Padding="12" StrokeThickness="0">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                    <VerticalStackLayout Spacing="10">
+                        <Label x:Name="lblCpuSummary" Text="CPU: carregando informações..." FontSize="12" TextColor="#CBD5E1" LineBreakMode="TailTruncation" />
+                        <Grid ColumnDefinitions="*,*,*,1.15*" ColumnSpacing="6">
+                            <Border BackgroundColor="#273449" Padding="7" StrokeThickness="0">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                                <VerticalStackLayout Spacing="3">
+                                    <Label Text="CPU" FontSize="9" TextColor="#94A3B8" />
+                                    <Label x:Name="lblCPU" Text="0%" FontSize="14" FontAttributes="Bold" TextColor="White" />
+                                    <ProgressBar x:Name="pbCPU" Progress="0" HeightRequest="4" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Grid.Column="1" BackgroundColor="#273449" Padding="7" StrokeThickness="0">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                                <VerticalStackLayout Spacing="3">
+                                    <Label Text="RAM" FontSize="9" TextColor="#94A3B8" />
+                                    <Label x:Name="lblRAM" Text="0%" FontSize="14" FontAttributes="Bold" TextColor="White" />
+                                    <ProgressBar x:Name="pbRAM" Progress="0" HeightRequest="4" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Grid.Column="2" BackgroundColor="#273449" Padding="7" StrokeThickness="0">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                                <VerticalStackLayout Spacing="3">
+                                    <Label Text="TEMP" FontSize="9" TextColor="#94A3B8" />
+                                    <Label x:Name="lblTEMP" Text="0°C" FontSize="14" FontAttributes="Bold" TextColor="White" />
+                                    <ProgressBar x:Name="pbTEMP" Progress="0" HeightRequest="4" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Grid.Column="3" BackgroundColor="#273449" Padding="7" StrokeThickness="0">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                                <VerticalStackLayout Spacing="2">
+                                    <Label x:Name="lblDiskOS" Text="SO : --" FontSize="8" TextColor="#CBD5E1" />
+                                    <Label x:Name="lblDisk1" Text="HD1: --" FontSize="8" TextColor="#CBD5E1" />
+                                    <Label x:Name="lblDisk2" Text="HD2: --" FontSize="8" TextColor="#CBD5E1" />
+                                    <Label x:Name="lblDisk3" Text="HD3: --" FontSize="8" TextColor="#CBD5E1" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </Grid>
                     </VerticalStackLayout>
-
                 </Border>
 
-                <!-- RAM -->
-                <Border
-        Grid.Column="1"
-        BackgroundColor="#1E293B"
-        Padding="12"
-        StrokeThickness="0">
-
-                    <Border.StrokeShape>
-                        <RoundRectangle CornerRadius="16"/>
-                    </Border.StrokeShape>
-
-                    <VerticalStackLayout Spacing="6">
-
-                        <Label
-                Text="RAM"
-                FontSize="11"
-                TextColor="#94A3B8"/>
-
-                        <Label
-                x:Name="lblRAM"
-                Text="0%"
-                FontSize="18"
-                FontAttributes="Bold"
-                TextColor="White"/>
-
-                        <ProgressBar
-                x:Name="pbRAM"
-                Progress="0"
-                HeightRequest="6"/>
-
+                <Border BackgroundColor="#1E293B" Padding="12" StrokeThickness="0">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                    <VerticalStackLayout Spacing="10">
+                        <Label x:Name="lblGpuSummary" Text="GPU: indisponível" FontSize="12" TextColor="#CBD5E1" LineBreakMode="TailTruncation" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <VerticalStackLayout Spacing="3">
+                                <Label Text="GPU" FontSize="10" TextColor="#94A3B8" />
+                                <Label x:Name="lblGPUUsage" Text="N/D" FontSize="16" FontAttributes="Bold" TextColor="White" />
+                                <ProgressBar x:Name="pbGPUUsage" Progress="0" HeightRequest="5" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" Spacing="3">
+                                <Label Text="VRAM" FontSize="10" TextColor="#94A3B8" />
+                                <Label x:Name="lblGPUMemory" Text="N/D" FontSize="16" FontAttributes="Bold" TextColor="White" />
+                                <ProgressBar x:Name="pbGPUMemory" Progress="0" HeightRequest="5" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="2" Spacing="3">
+                                <Label Text="TEMP" FontSize="10" TextColor="#94A3B8" />
+                                <Label x:Name="lblGPUTemperature" Text="N/D" FontSize="16" FontAttributes="Bold" TextColor="White" />
+                                <ProgressBar x:Name="pbGPUTemperature" Progress="0" HeightRequest="5" />
+                            </VerticalStackLayout>
+                        </Grid>
                     </VerticalStackLayout>
-
                 </Border>
 
-                <!-- TEMP -->
-                <Border
-        Grid.Column="2"
-        BackgroundColor="#1E293B"
-        Padding="12"
-        StrokeThickness="0">
-
-                    <Border.StrokeShape>
-                        <RoundRectangle CornerRadius="16"/>
-                    </Border.StrokeShape>
-
-                    <VerticalStackLayout Spacing="6">
-
-                        <Label
-                Text="TEMP"
-                FontSize="11"
-                TextColor="#94A3B8"/>
-
-                        <Label
-                x:Name="lblTEMP"
-                Text="0°C"
-                FontSize="18"
-                FontAttributes="Bold"
-                TextColor="White"/>
-
-                        <ProgressBar
-                x:Name="pbTEMP"
-                Progress="0"
-                HeightRequest="6"/>
-
-                    </VerticalStackLayout>
-
-                </Border>
-
-            </Grid>
-
-        </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
 
         <ScrollView Grid.Row="2">
             <VerticalStackLayout
@@ -260,6 +220,31 @@
             </VerticalStackLayout>
 
         </ScrollView>
+
+        <Border
+            Grid.Row="3"
+            Margin="12,4,12,12"
+            Padding="8,6"
+            BackgroundColor="#1E293B"
+            Stroke="#334155"
+            StrokeThickness="1">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="18" />
+            </Border.StrokeShape>
+            <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="48">
+                <Button
+                    Grid.Column="1"
+                    Text="⚙"
+                    WidthRequest="48"
+                    HeightRequest="48"
+                    Padding="0"
+                    FontSize="22"
+                    BackgroundColor="Transparent"
+                    TextColor="White"
+                    SemanticProperties.Description="Configurações"
+                    Clicked="OpenSettingsClicked" />
+            </Grid>
+        </Border>
 
     </Grid>
 
