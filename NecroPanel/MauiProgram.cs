@@ -8,11 +8,6 @@ namespace NecroPanel
     {
         public static MauiApp CreateMauiApp()
         {
-#if DEBUG
-            NecroPanel.Settings.SettingsDev settings = new NecroPanel.Settings.SettingsDev();
-#else
-            NecroPanel.Settings.SettingsProd settings = new NecroPanel.Settings.SettingsProd();
-#endif
             var builder = MauiApp.CreateBuilder();
             builder.Services.AddSingleton<ISshService, SshService>();
             builder.Services.AddSingleton<IWakeOnLanService, WakeOnLanService>();
@@ -24,6 +19,8 @@ namespace NecroPanel
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
+
+            Routing.RegisterRoute(nameof(Pages.SettingsPage), typeof(Pages.SettingsPage));
 
 #if DEBUG
     		builder.Logging.AddDebug();

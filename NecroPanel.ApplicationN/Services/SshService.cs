@@ -14,28 +14,39 @@ namespace NecroPanel.ApplicationN.Services
 
         private bool _disposed;
 
-        private readonly string _host;
-        private readonly int _port;
-        private readonly string _user;
-        private readonly string _password;
+        private string _host;
+        private int _port;
+        private string _user;
+        private string? _password;
 
         public SshService()
         {
             _host = Preferences.Get("SSH_HOST", "");
             _port = Preferences.Get("SSH_PORT", 22);
             _user = Preferences.Get("SSH_USER", "");
-            _password = Preferences.Get("SSH_PASSWORD", "");
-
-            if (string.IsNullOrWhiteSpace(_host))
-                throw new Exception("Host SSH inválido.");
         }
 
         #region CONNECTION
 
         private async Task EnsureConnectedAsync()
         {
-            if (_client?.IsConnected == true)
+            string host = Preferences.Get("SSH_HOST", "");
+            int port = Preferences.Get("SSH_PORT", 22);
+            string user = Preferences.Get("SSH_USER", "");
+
+            if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(user))
+                throw new InvalidOperationException("Configure o host e o usuário SSH antes de conectar.");
+
+            if (_client?.IsConnected == true && _host == host && _port == port && _user == user)
                 return;
+
+            _host = host;
+            _port = port;
+            _user = user;
+            _password = await SecureStorage.GetAsync("SSH_PASSWORD");
+
+            if (string.IsNullOrEmpty(_password))
+                throw new InvalidOperationException("Configure a senha SSH na tela de configurações.");
 
             DisposeClient();
 

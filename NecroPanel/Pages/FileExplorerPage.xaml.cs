@@ -113,10 +113,23 @@ namespace NecroPanel.Pages
 
         private async void Inicializar(string caminho)
         {
-            List<ArquivoItemModel> arquivos = await ListarArquivos(caminho);
-            foreach (var arquivo in arquivos)
+            try
             {
-                Arquivos.Add(arquivo);
+                IsLoading = true;
+                List<ArquivoItemModel> arquivos = await ListarArquivos(caminho);
+                Arquivos.Clear();
+                foreach (var arquivo in arquivos)
+                {
+                    Arquivos.Add(arquivo);
+                }
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlertAsync("Erro ao abrir pasta", ex.Message, "OK");
+            }
+            finally
+            {
+                IsLoading = false;
             }
         }
 
@@ -124,8 +137,9 @@ namespace NecroPanel.Pages
         {
             var lista = new List<ArquivoItemModel>();
 
+            string caminhoEscapado = EscaparArgumentoShell(caminho);
             string comando =
-                $"cd \"{caminho}\"; " +
+                $"cd {caminhoEscapado} && " +
                 "docker=false; " +
                 "git=false; " +
                 "if [ -f \"docker-compose.yml\" ]; then docker=true; fi; " +
@@ -153,7 +167,7 @@ namespace NecroPanel.Pages
                     continue;
                 }
 
-                Arquivos.Add(new ArquivoItemModel
+                lista.Add(new ArquivoItemModel
                 {
                     Nome = partes[0],
                     Caminho = $"{caminho}/{partes[0]}",
@@ -165,6 +179,11 @@ namespace NecroPanel.Pages
                 .OrderByDescending(x => x.IsDiretorio)
                 .ThenBy(x => x.Nome)
                 .ToList();
+        }
+
+        private static string EscaparArgumentoShell(string valor)
+        {
+            return "'" + valor.Replace("'", "'\\''") + "'";
         }
 
         private async void GitPullClicked(object sender, EventArgs e)
@@ -183,7 +202,7 @@ namespace NecroPanel.Pages
                 IsLoading = true;
 
                 string comando =
-                    $"cd \"{CaminhoAtual}\"; " +
+                    $"cd {EscaparArgumentoShell(CaminhoAtual)} && " +
                     "git pull";
 
                 var resultado =
@@ -244,7 +263,7 @@ namespace NecroPanel.Pages
                     "OK");
 
                 string comando =
-                    $"cd \"{CaminhoAtual}\"; " +
+                    $"cd {EscaparArgumentoShell(CaminhoAtual)} && " +
                     result;
 
                 string retorno =

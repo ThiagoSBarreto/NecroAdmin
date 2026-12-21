@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="NecroPanel.Pages.SettingsPage"
+             Title="Configurações"
+             BackgroundColor="#111827">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="Conexão SSH" FontSize="22" FontAttributes="Bold" TextColor="White" />
+            <Entry x:Name="HostEntry" Placeholder="Host ou endereço IP" Keyboard="Url" />
+            <Entry x:Name="PortEntry" Placeholder="Porta (22)" Keyboard="Numeric" />
+            <Entry x:Name="UserEntry" Placeholder="Usuário" />
+            <Entry x:Name="PasswordEntry" Placeholder="Senha (deixe em branco para manter)" IsPassword="True" />
+
+            <Label Text="Wake-on-LAN" FontSize="22" FontAttributes="Bold" TextColor="White" Margin="0,12,0,0" />
+            <Entry x:Name="MacEntry" Placeholder="Endereço MAC" />
+            <Entry x:Name="BroadcastEntry1" Placeholder="Broadcast principal" Keyboard="Url" />
+            <Entry x:Name="BroadcastEntry2" Placeholder="Broadcast alternativo" Keyboard="Url" />
+
+            <Button Text="Salvar configurações" Clicked="SaveClicked" Margin="0,16,0,0" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
