@@ -10,6 +10,7 @@ public partial class MainPage : ContentPage
 {
     private readonly ISshService _sshService;
     private readonly IWakeOnLanService _wakeOnLanService;
+    private readonly ISambaFileService _sambaFileService;
 
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
@@ -19,13 +20,15 @@ public partial class MainPage : ContentPage
 
     public MainPage(
         ISshService sshService,
-        IWakeOnLanService wakeOnLanService
+        IWakeOnLanService wakeOnLanService,
+        ISambaFileService sambaFileService
         )
     {
         InitializeComponent();
 
         _sshService = sshService;
         _wakeOnLanService = wakeOnLanService;
+        _sambaFileService = sambaFileService;
 
         Servicos = new ObservableCollection<Servico>
         {
@@ -45,6 +48,33 @@ public partial class MainPage : ContentPage
                 IsService = false,
                 Status = StatusServico.NotUsed,
                 Callback = DockerManager
+            },
+
+            new()
+            {
+                Nome = "Games",
+                Icone = "folder.png",
+                IsService = false,
+                Status = StatusServico.NotUsed,
+                Callback = () => OpenSambaShare("games")
+            },
+
+            new()
+            {
+                Nome = "Services",
+                Icone = "folder.png",
+                IsService = false,
+                Status = StatusServico.NotUsed,
+                Callback = () => OpenSambaShare("services")
+            },
+
+            new()
+            {
+                Nome = "Media",
+                Icone = "folder.png",
+                IsService = false,
+                Status = StatusServico.NotUsed,
+                Callback = () => OpenSambaShare("media")
             },
 
             new()
@@ -425,6 +455,11 @@ public partial class MainPage : ContentPage
     private async Task DockerManager()
     {
         await Navigation.PushAsync(new DockerPage(_sshService));
+    }
+
+    private async Task OpenSambaShare(string share)
+    {
+        await Navigation.PushAsync(new SambaExplorerPage(_sambaFileService, _sshService, share));
     }
 
     private async Task StartVirtualJames()

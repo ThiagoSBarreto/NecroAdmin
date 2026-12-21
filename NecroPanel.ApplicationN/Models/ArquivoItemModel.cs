@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using System.IO;
 
 namespace NecroPanel.ApplicationN.Models
 {
@@ -11,6 +12,12 @@ namespace NecroPanel.ApplicationN.Models
         public string Caminho { get; set; }
 
         public bool IsDiretorio { get; set; }
+
+        public bool PodeLerTexto => !IsDiretorio && (Nome == ".env" || new[]
+        {
+            ".txt", ".md", ".json", ".yml", ".yaml", ".xml", ".cs", ".js", ".ts",
+            ".html", ".css", ".sh", ".conf", ".log", ".ini", ".toml", ".env", ".properties"
+        }.Contains(Path.GetExtension(Nome), StringComparer.OrdinalIgnoreCase));
 
         public string TipoDescricao =>
             IsDiretorio

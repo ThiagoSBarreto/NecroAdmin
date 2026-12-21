@@ -12,6 +12,11 @@
             <Entry x:Name="UserEntry" Placeholder="Usuário" />
             <Entry x:Name="PasswordEntry" Placeholder="Senha (deixe em branco para manter)" IsPassword="True" />
 
+            <Label Text="Samba" FontSize="22" FontAttributes="Bold" TextColor="White" Margin="0,12,0,0" />
+            <Entry x:Name="SambaHostEntry" Placeholder="Servidor Samba (usa o host SSH se vazio)" Keyboard="Url" />
+            <Entry x:Name="SambaUserEntry" Placeholder="Usuário Samba" />
+            <Entry x:Name="SambaPasswordEntry" Placeholder="Senha Samba (em branco mantém a atual)" IsPassword="True" />
+
             <Label Text="Wake-on-LAN" FontSize="22" FontAttributes="Bold" TextColor="White" Margin="0,12,0,0" />
             <Entry x:Name="MacEntry" Placeholder="Endereço MAC" />
             <Entry x:Name="BroadcastEntry1" Placeholder="Broadcast principal" Keyboard="Url" />

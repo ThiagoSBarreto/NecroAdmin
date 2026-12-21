@@ -11,6 +11,7 @@ namespace NecroPanel
             var builder = MauiApp.CreateBuilder();
             builder.Services.AddSingleton<ISshService, SshService>();
             builder.Services.AddSingleton<IWakeOnLanService, WakeOnLanService>();
+            builder.Services.AddSingleton<ISambaFileService, SambaFileService>();
 
             builder
                 .UseMauiApp<App>()
