@@ -8,6 +8,8 @@ public partial class SettingsPage : ContentPage
         HostEntry.Text = Preferences.Get("SSH_HOST", "");
         PortEntry.Text = Preferences.Get("SSH_PORT", 22).ToString();
         UserEntry.Text = Preferences.Get("SSH_USER", "");
+        SambaHostEntry.Text = Preferences.Get("SAMBA_HOST", "");
+        SambaUserEntry.Text = Preferences.Get("SAMBA_USER", "");
         MacEntry.Text = Preferences.Get("MAC_ADDRESS", "");
         BroadcastEntry1.Text = Preferences.Get("BROADCAST_IP_01", "");
         BroadcastEntry2.Text = Preferences.Get("BROADCAST_IP_02", "");
@@ -26,6 +28,8 @@ public partial class SettingsPage : ContentPage
         Preferences.Set("SSH_HOST", HostEntry.Text.Trim());
         Preferences.Set("SSH_PORT", port);
         Preferences.Set("SSH_USER", UserEntry.Text.Trim());
+        Preferences.Set("SAMBA_HOST", SambaHostEntry.Text?.Trim() ?? "");
+        Preferences.Set("SAMBA_USER", SambaUserEntry.Text?.Trim() ?? "");
         Preferences.Set("MAC_ADDRESS", MacEntry.Text?.Trim() ?? "");
         Preferences.Set("BROADCAST_IP_01", BroadcastEntry1.Text?.Trim() ?? "");
         Preferences.Set("BROADCAST_IP_02", BroadcastEntry2.Text?.Trim() ?? "");
@@ -34,6 +38,12 @@ public partial class SettingsPage : ContentPage
         {
             await SecureStorage.SetAsync("SSH_PASSWORD", PasswordEntry.Text);
             PasswordEntry.Text = string.Empty;
+        }
+
+        if (!string.IsNullOrEmpty(SambaPasswordEntry.Text))
+        {
+            await SecureStorage.SetAsync("SAMBA_PASSWORD", SambaPasswordEntry.Text);
+            SambaPasswordEntry.Text = string.Empty;
         }
 
         await DisplayAlertAsync("Configurações", "Dados salvos neste dispositivo.", "OK");

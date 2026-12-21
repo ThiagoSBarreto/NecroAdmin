@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:model="clr-namespace:NecroPanel.ApplicationN.Models;assembly=NecroPanel.ApplicationN"
+             x:Class="NecroPanel.Pages.SambaExplorerPage"
+             Title="{Binding PageTitle}"
+             BackgroundColor="#111827">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Grid Padding="12,6" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <Button Text="↑" Clicked="GoUpClicked" IsVisible="{Binding CanGoUp}" WidthRequest="42" />
+            <Label Grid.Column="1" Text="{Binding PageTitle}" TextColor="White" FontAttributes="Bold" VerticalOptions="Center" LineBreakMode="TailTruncation" />
+            <Button Grid.Column="2" Text="↻" Clicked="RefreshClicked" WidthRequest="42" />
+        </Grid>
+
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Arquivos}" SelectionMode="None" Margin="12,4">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="model:ArquivoItemModel">
+                    <Border Margin="0,0,0,8" Padding="10" BackgroundColor="#1F2937" StrokeThickness="0">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <Image Source="{Binding Icone}" WidthRequest="28" HeightRequest="28" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding Nome}" TextColor="White" VerticalOptions="Center" LineBreakMode="TailTruncation" />
+                            <Label Grid.Column="2" Text="›" FontSize="22" TextColor="#94A3B8" VerticalOptions="Center" IsVisible="{Binding IsDiretorio}" />
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="ItemTapped" CommandParameter="{Binding .}" />
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Border Grid.Row="2" Margin="12,4,12,12" Padding="6,8" BackgroundColor="#1F2937" Stroke="#334155" StrokeThickness="1">
+            <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
+            <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="3" MinimumHeightRequest="66">
+                <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                    <ImageButton Source="action_git_pull.png" Clicked="GitPullClicked" IsEnabled="{Binding DiretorioAtualEhGit}" WidthRequest="42" HeightRequest="42" Padding="2" BackgroundColor="Transparent" SemanticProperties.Description="Git Pull" />
+                    <Label Text="Git Pull" FontSize="8" TextColor="#CBD5E1" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1" Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                    <ImageButton Source="action_git_checkout.png" Clicked="GitCheckoutClicked" IsEnabled="{Binding DiretorioAtualEhGit}" WidthRequest="42" HeightRequest="42" Padding="2" BackgroundColor="Transparent" SemanticProperties.Description="Git Checkout" />
+                    <Label Text="Checkout" FontSize="8" TextColor="#CBD5E1" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="2" Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                    <ImageButton Source="action_compose_pull.png" Clicked="DockerPullClicked" IsEnabled="{Binding DiretorioAtualTemCompose}" WidthRequest="42" HeightRequest="42" Padding="2" BackgroundColor="Transparent" SemanticProperties.Description="Docker Compose Pull" />
+                    <Label Text="Compose Pull" FontSize="8" TextColor="#CBD5E1" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="3" Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                    <ImageButton Source="action_compose_up.png" Clicked="DockerUpClicked" IsEnabled="{Binding DiretorioAtualTemCompose}" WidthRequest="42" HeightRequest="42" Padding="2" BackgroundColor="Transparent" SemanticProperties.Description="Docker Compose Up" />
+                    <Label Text="Compose Up" FontSize="8" TextColor="#CBD5E1" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="4" Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                    <ImageButton Source="action_compose_down.png" Clicked="DockerDownClicked" IsEnabled="{Binding DiretorioAtualTemCompose}" WidthRequest="42" HeightRequest="42" Padding="2" BackgroundColor="Transparent" SemanticProperties.Description="Docker Compose Down" />
+                    <Label Text="Compose Down" FontSize="8" TextColor="#CBD5E1" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Grid>
+        </Border>
+
+        <Grid Grid.RowSpan="3" ZIndex="5" BackgroundColor="#80000000" IsVisible="{Binding IsLoading}">
+            <Border Padding="20" BackgroundColor="#1F2937" HorizontalOptions="Center" VerticalOptions="Center" StrokeThickness="0">
+                <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
+                <VerticalStackLayout Spacing="10">
+                    <ActivityIndicator IsRunning="{Binding IsLoading}" Color="White" />
+                    <Label Text="Carregando..." TextColor="White" />
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentPage>
